@@ -2,6 +2,29 @@
 
 Decisions about Marky that are not obvious from the code, with the reasons and the evidence behind them. Newest first. Each entry says what was decided, what else was considered, and what it costs; change one only with new evidence, and add a new entry rather than rewriting an old one.
 
+## 2026-12-02: A preview block centres its reading measure in a child, not on the item
+
+Context: the preview's reading column is capped at 760 px, and a pane wider than that (Preview only, or a wide window) left it against the left edge. `preview_item` put `w_full().max_w(760).mx_auto()` on the list item itself. The virtualised list lays each item out as its own root (`layout_as_root`), and Taffy 0.15 does not resolve auto margins on a root node (`compute/mod.rs`: "TODO: support auto margins for root node?"), so the cap applied but the centring did not.
+
+### Decision
+
+- **The item spans the pane; a child holds the measure.** The item keeps `w_full()` and the block sits in an inner `div().w_full().max_w(px(760.)).mx_auto().px_4()`. The item's root is the full pane width, and auto margins resolve normally on its child.
+
+### Options considered
+
+| Question | Chosen | Rejected, and why |
+| --- | --- | --- |
+| Where the cap and centring live | A child of the item | **On the item**: `mx_auto` is silently ignored at a list item's root, so the column stays left-aligned. **A fixed left padding on the item**: the pane width is not known when the item renders, so it cannot centre. |
+
+### Evidence
+
+- A preview-only window on a 1920 px display: the 760 px column sits centred, 485 px from each edge, with the block's 16 px padding inside it.
+- `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo test --workspace` 150 passed, 2 ignored; `cargo build --release --workspace` clean.
+
+### Consequences
+
+- Any future change to the preview's measure must stay on the child; putting it back on the item regresses to a left-aligned column with no error.
+
 ## 2026-11-26: The update check uses WinHTTP, and only when asked
 
 Context: the About box needed to say whether a newer release exists, which means asking GitHub. The program carries no HTTP client — adding `reqwest` or `ureq` would pull a TLS stack (rustls or OpenSSL) into a program whose whole reason to exist is being small, against a 24 MB hard budget.
