@@ -49,6 +49,9 @@ pub trait PreviewHost: Sized + 'static {
 
 /// One list item: the block with the pane's side padding, and the top padding on the first block.
 /// Each block is a node for assistive technology with its role and its text, as the app's HTML is.
+///
+/// The list lays each item out as its own root, and Taffy ignores auto margins on a root node, so
+/// the reading measure is a child: the item spans the pane and the capped column centres in it.
 pub fn preview_item<V: PreviewHost>(block: &Block, index: usize, look: &Look, cx: &mut Context<V>) -> gpui::AnyElement {
     div()
         .id(("block", index))
@@ -56,11 +59,15 @@ pub fn preview_item<V: PreviewHost>(block: &Block, index: usize, look: &Look, cx
         .aria_label(SharedString::from(block_label(block)))
         .when_some(heading_level(block.kind), |item, level| item.aria_level(level))
         .w_full()
-        .max_w(px(760.))
-        .mx_auto()
-        .px_4()
         .when(index == 0, |item| item.pt_3())
-        .child(preview_block(block, look, cx))
+        .child(
+            div()
+                .w_full()
+                .max_w(px(760.))
+                .mx_auto()
+                .px_4()
+                .child(preview_block(block, look, cx)),
+        )
         .into_any_element()
 }
 
