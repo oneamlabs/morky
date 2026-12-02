@@ -4,6 +4,8 @@ Notable changes to Marky, newest first. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### Fixed
 
 - The preview's reading column is centred in a wide pane, such as when the editor is hidden. It was capped at 760 px but stayed against the left edge, so a preview-only window looked half empty.
